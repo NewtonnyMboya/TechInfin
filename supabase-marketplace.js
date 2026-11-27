@@ -24,12 +24,12 @@
     var el=document.getElementById('tiSellerProducts');
     if(!el||!window.TI_USER)return;
     el.innerHTML='<b>Your software uploads</b><p class="sub">Loading your uploads…</p>';
+    var safe=function(v){return String(v||'').replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});};
     try{
       var r=await sb.from('products').select('id,name,status,scan_status,created_at').eq('seller_id',window.TI_USER.id).order('created_at',{ascending:false}).limit(50);
       if(r.error)throw r.error;
       var rows=r.data||[];
       if(!rows.length){el.innerHTML='<b>Your software uploads</b><p class="sub">No uploads found yet. Submitted software will appear here.</p>';return;}
-      var safe=function(v){return String(v||'').replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});};
       el.innerHTML='<b>Your software uploads ('+rows.length+')</b>'+rows.map(function(p){
         var scan=String(p.scan_status||'pending').replace(/_/g,' ');
         var state=String(p.status||'draft').replace(/_/g,' ');

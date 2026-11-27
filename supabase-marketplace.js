@@ -20,6 +20,24 @@
 
   function safeText(v){return String(v||'').replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
 
+  window.TI_LOAD_SELLER_PRODUCTS=async function(){
+    var el=document.getElementById('tiSellerProducts');
+    if(!el||!window.TI_USER)return;
+    el.innerHTML='<b>Your software uploads</b><p class="sub">Loading your uploads…</p>';
+    try{
+      var r=await sb.from('products').select('id,name,status,scan_status,created_at').eq('seller_id',window.TI_USER.id).order('created_at',{ascending:false}).limit(50);
+      if(r.error)throw r.error;
+      var rows=r.data||[];
+      if(!rows.length){el.innerHTML='<b>Your software uploads</b><p class="sub">No uploads found yet. Submitted software will appear here.</p>';return;}
+      var safe=function(v){return String(v||'').replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});};
+      el.innerHTML='<b>Your software uploads ('+rows.length+')</b>'+rows.map(function(p){
+        var scan=String(p.scan_status||'pending').replace(/_/g,' ');
+        var state=String(p.status||'draft').replace(/_/g,' ');
+        return '<div class="cart-row"><div><b>'+safe(p.name)+'</b><small>Listing: '+safe(state)+' · Malware scan: '+safe(scan)+'</small></div></div>';
+      }).join('');
+    }catch(e){el.innerHTML='<b>Your software uploads</b><p class="sub">Could not load uploads: '+safe(e.message||'Unknown error')+'</p>';}
+  };
+
   window.TI_UPLOAD_PRODUCT=async function(){
     var get=function(id){return document.getElementById(id);},status=get('tiUploadMessage');
     function say(t){if(status)status.textContent=t;else msg(t);}
@@ -43,7 +61,8 @@
       var scan=await sb.functions.invoke('verify-software',{body:{product_id:created.data.id}});
       if(scan.error){say('Upload stored privately. Malware verification is not yet complete; the listing cannot be published. '+(scan.data&&scan.data.error||scan.error.message));}
       else{say((scan.data&&scan.data.message)||'File verification completed. Awaiting administrator review.');}
-      if(typeof render==='function')render();
+      get('tiSoftwareFile').value='';
+      if(window.TI_LOAD_SELLER_PRODUCTS)await window.TI_LOAD_SELLER_PRODUCTS();
     }catch(e){say(e.message||'Upload failed.');}
   };
 
